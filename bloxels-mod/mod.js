@@ -81,7 +81,9 @@
   }
   function handlePick(event) {
     if (!picking) return;
-    const target = event.composedPath().find(node => node instanceof Element && !panelHost.contains(node));
+    const path = event.composedPath();
+    if (path.includes(panelHost)) return;
+    const target = path.find(node => node instanceof Element);
     if (!target || target === document.documentElement || target === document.body) return;
     event.preventDefault();
     event.stopPropagation();
