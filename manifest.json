@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Bloxels 3D Importer",
+  "version": "1.0.0",
+  "description": "Convert OBJ, STL and GLB 3D models into 64³ MagicaVoxel VOX files with a live preview.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "icons": {}
+}
