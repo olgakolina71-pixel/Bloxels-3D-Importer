@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bloxels 3D Importer</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div class="logo">B3D</div><div><h1>Bloxels 3D Importer</h1><p>3D-модель → воксели → .VOX</p></div></header>
+<label class="drop" id="drop"><input id="file" type="file" accept=".obj,.stl,.glb"><span class="upload">＋</span><strong>Выбери 3D-модель</strong><small>Перетащи файл сюда или нажми · OBJ / STL / GLB</small></label>
+<div class="toolbar"><label>Размер сетки<select id="resolution"><option value="32">32³ · быстрее</option><option value="64" selected>64³ · стандарт</option></select></label><button id="convert" disabled>Вокселизировать</button></div>
+<div class="preview-wrap"><div class="preview-head"><strong>Предпросмотр</strong><span id="status">Ожидание модели</span></div><canvas id="preview" width="420" height="300"></canvas><div class="hint">Перетаскивай мышью для вращения · колесо — масштаб</div></div>
+<div class="result"><div><strong id="modelName">Модель не выбрана</strong><small id="stats">—</small></div><button id="export" disabled>Экспорт .VOX</button></div>
+<footer>Локальная обработка · файлы не отправляются на сервер</footer>
+</main><script src="converter.js"></script><script src="popup.js"></script></body></html>
