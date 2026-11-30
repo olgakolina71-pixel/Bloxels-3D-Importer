@@ -1,0 +1,27 @@
+/* Bloxels Mod: only local browser presentation changes */
+html[data-bloxels-mod-theme="midnight"] #app {
+  color-scheme: dark;
+}
+html[data-bloxels-mod-theme="midnight"] #app button,
+html[data-bloxels-mod-theme="midnight"] #app [role="button"] {
+  border-color: rgba(160,180,220,.28) !important;
+}
+html[data-bloxels-mod-theme="midnight"] #app input,
+html[data-bloxels-mod-theme="midnight"] #app textarea,
+html[data-bloxels-mod-theme="midnight"] #app select {
+  color-scheme: dark;
+}
+html[data-bloxels-mod-theme="contrast"] #app {
+  filter: contrast(1.12) saturate(1.08);
+}
+html[data-bloxels-mod-theme="soft"] #app {
+  filter: saturate(.82);
+}
+html[data-bloxels-mod-theme="default"] #app {
+  filter: none;
+}
+html[data-bloxels-mod-scale="90"] #app { zoom: .9; }
+html[data-bloxels-mod-scale="100"] #app { zoom: 1; }
+html[data-bloxels-mod-scale="110"] #app { zoom: 1.1; }
+html[data-bloxels-mod-scale="125"] #app { zoom: 1.25; }
+html[data-bloxels-mod-scale="75"] #app { zoom: .75; }
