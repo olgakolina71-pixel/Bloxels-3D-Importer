@@ -1,18 +1,22 @@
 # Bloxels Mod — Visual Controls
 
-A local Chrome/Edge extension that adds a floating customization panel on `https://app.bloxels.ru`.
+Локальное расширение Chrome/Edge для настройки HTML-интерфейса сайта https://app.bloxels.ru.
 
-## Install
-1. Download the repository ZIP and extract it.
-2. Open `edge://extensions` or `chrome://extensions`.
-3. Enable Developer mode.
-4. Choose **Load unpacked** and select this `bloxels-mod` folder.
+## Установка
+1. Скачайте ZIP репозитория и распакуйте архив.
+2. Откройте edge://extensions или chrome://extensions.
+3. Включите режим разработчика.
+4. Нажмите «Загрузить распакованное» и выберите папку bloxels-mod.
 
-## Controls
-- Preset visual modes and interface scaling.
-- Individual color pickers for background, panels, accent/active controls, text and borders.
-- Settings persist in extension storage.
-- Reset to defaults; collapse or hide the panel.
+## Возможности
+- Глобальная палитра: фон, панели, акцент, текст и обводки.
+- Выбор HTML-элемента кликом по странице.
+- Индивидуальные цвета фона, текста, обводки и акцента.
+- Сохранение правил локально в браузере.
+- Сброс отдельного элемента или всех настроек.
+- Масштаб HTML-интерфейса.
 
-## Scope
-This changes the page locally in this browser only. It does not modify Bloxels servers or other users' views. CSS can recolor accessible HTML/Svelte elements; pixels rendered inside the Unity canvas need a separate Unity-side approach and are not recolored by these rules.
+## Ограничения
+Расширение меняет только доступные HTML/Svelte-элементы. Сцену и 3D-мир Bloxels оно не меняет — это намеренное ограничение. Пиксели внутри Unity Canvas/WebGL не являются обычными HTML-элементами и не перекрашиваются CSS. Элементы внутри cross-origin iframe или закрытого Shadow DOM также могут быть недоступны.
+
+Изменения локальны для этого браузера и не меняют сервер, аккаунт или внешний вид других пользователей.
