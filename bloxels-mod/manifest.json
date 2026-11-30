@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Bloxels Mod — Visual Controls",
+  "version": "0.1.0",
+  "description": "Local browser-side visual controls for app.bloxels.ru. Does not modify Bloxels servers or accounts.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://app.bloxels.ru/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.bloxels.ru/*"
+      ],
+      "js": [
+        "mod.js"
+      ],
+      "css": [
+        "mod.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
