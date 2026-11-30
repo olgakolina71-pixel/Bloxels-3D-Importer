@@ -1,23 +1,18 @@
 # Bloxels Mod — Visual Controls
 
-A local Chrome/Edge extension that adds a small control panel on `https://app.bloxels.ru`.
+A local Chrome/Edge extension that adds a floating customization panel on `https://app.bloxels.ru`.
 
 ## Install
-1. Download the repository ZIP from GitHub and extract it.
-2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
-3. Enable **Developer mode**.
-4. Choose **Load unpacked** and select the `bloxels-mod` folder (not the repository root).
+1. Download the repository ZIP and extract it.
+2. Open `edge://extensions` or `chrome://extensions`.
+3. Enable Developer mode.
+4. Choose **Load unpacked** and select this `bloxels-mod` folder.
 
-## Current controls
-- Original / Midnight / Contrast / Soft visual modes.
-- UI scale presets from 75% to 125%.
-- Reset settings and collapse/hide the floating panel.
-- Settings are stored locally by the browser extension.
+## Controls
+- Preset visual modes and interface scaling.
+- Individual color pickers for background, panels, accent/active controls, text and borders.
+- Settings persist in extension storage.
+- Reset to defaults; collapse or hide the panel.
 
-## Important limits
-This modifies only the page presentation in your browser. It does not change Bloxels servers, other users' screens, game data, or account permissions. Internal Svelte controls are not yet mapped; that requires inspecting the live page DOM and testing selectors. Some visual effects may not affect canvas-rendered Unity UI.
-
-## Project files
-- `manifest.json` — Manifest V3 extension.
-- `mod.js` — floating controls and local settings.
-- `mod.css` — visual overrides.
+## Scope
+This changes the page locally in this browser only. It does not modify Bloxels servers or other users' views. CSS can recolor accessible HTML/Svelte elements; pixels rendered inside the Unity canvas need a separate Unity-side approach and are not recolored by these rules.
