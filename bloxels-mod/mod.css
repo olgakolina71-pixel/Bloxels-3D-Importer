@@ -1,27 +1,39 @@
-/* Bloxels Mod: only local browser presentation changes */
-html[data-bloxels-mod-theme="midnight"] #app {
-  color-scheme: dark;
+/* Local visual overrides for Bloxels' Svelte layer. Unity canvas pixels are separate. */
+html[data-bloxels-mod-theme="midnight"] #app { color-scheme: dark; }
+html[data-bloxels-mod-theme="contrast"] #app { filter: contrast(1.12) saturate(1.08); }
+html[data-bloxels-mod-theme="soft"] #app { filter: saturate(.82); }
+html[data-bloxels-mod-theme="default"] #app { filter: none; }
+html[data-bloxels-mod-scale="75"] #app { zoom:.75; }
+html[data-bloxels-mod-scale="90"] #app { zoom:.9; }
+html[data-bloxels-mod-scale="100"] #app { zoom:1; }
+html[data-bloxels-mod-scale="110"] #app { zoom:1.1; }
+html[data-bloxels-mod-scale="125"] #app { zoom:1.25; }
+
+/* These selectors target common Svelte UI surfaces, not the Unity canvas. */
+#app button, #app [role="button"] {
+  accent-color: var(--bm-accent) !important;
+  border-color: var(--bm-border) !important;
+  color: var(--bm-text) !important;
 }
-html[data-bloxels-mod-theme="midnight"] #app button,
-html[data-bloxels-mod-theme="midnight"] #app [role="button"] {
-  border-color: rgba(160,180,220,.28) !important;
+#app input, #app textarea, #app select {
+  accent-color: var(--bm-accent) !important;
+  color: var(--bm-text) !important;
+  border-color: var(--bm-border) !important;
+  background-color: var(--bm-surface) !important;
 }
-html[data-bloxels-mod-theme="midnight"] #app input,
-html[data-bloxels-mod-theme="midnight"] #app textarea,
-html[data-bloxels-mod-theme="midnight"] #app select {
-  color-scheme: dark;
+#app [class*="panel"], #app [class*="Panel"],
+#app [class*="sidebar"], #app [class*="Sidebar"],
+#app [class*="toolbar"], #app [class*="Toolbar"],
+#app [class*="modal"], #app [class*="Modal"],
+#app [class*="menu"], #app [class*="Menu"] {
+  border-color: var(--bm-border);
 }
-html[data-bloxels-mod-theme="contrast"] #app {
-  filter: contrast(1.12) saturate(1.08);
+#app [class*="panel"], #app [class*="Panel"],
+#app [class*="sidebar"], #app [class*="Sidebar"],
+#app [class*="toolbar"], #app [class*="Toolbar"] {
+  background-color: var(--bm-surface);
+  color: var(--bm-text);
 }
-html[data-bloxels-mod-theme="soft"] #app {
-  filter: saturate(.82);
+#app a, #app [class*="active"], #app [aria-selected="true"] {
+  color: var(--bm-accent);
 }
-html[data-bloxels-mod-theme="default"] #app {
-  filter: none;
-}
-html[data-bloxels-mod-scale="90"] #app { zoom: .9; }
-html[data-bloxels-mod-scale="100"] #app { zoom: 1; }
-html[data-bloxels-mod-scale="110"] #app { zoom: 1.1; }
-html[data-bloxels-mod-scale="125"] #app { zoom: 1.25; }
-html[data-bloxels-mod-scale="75"] #app { zoom: .75; }
