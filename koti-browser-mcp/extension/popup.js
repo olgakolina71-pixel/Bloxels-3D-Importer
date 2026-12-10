@@ -24,8 +24,15 @@ $("save").addEventListener("click", async () => {
     status.textContent = error.message || "Проверь адрес Worker.";
   }
 });
-$("grant").addEventListener("click", async () => {
-  const result = await chrome.runtime.sendMessage({ type: "KOTI_GRANT_CURRENT_SITE" });
-  status.textContent = result?.ok ? "Доступ выдан для " + result.origin : (result?.error || "Разрешение не выдано.");
+$("grant").addEventListener("click", () => {
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    const tab = tabs[0];
+    if (!tab?.url || !/^https?:\\/\\//i.test(tab.url)) { status.textContent = "Открой обычный сайт HTTP или HTTPS."; return; }
+    const origin = new URL(tab.url).origin;
+    chrome.permissions.request({ permissions: ["scripting"], origins: [origin + "/*"] }, granted => {
+      status.textContent = granted ? "Доступ выдан для " + origin : "Разрешение не выдано.";
+      if (granted) chrome.runtime.sendMessage({ type: "KOTI_LOG_PERMISSION", origin });
+    });
+  });
 });
 refresh();
