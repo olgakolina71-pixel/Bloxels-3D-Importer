@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const PROTOCOL = "2025-03-26";
-const SERVER_INFO = { name: "koti-browser-mcp", version: "0.2.0" };
+const SERVER_INFO = { name: "koti-browser-mcp", version: "0.3.0" };
 const BRIDGE_NAME = "private-browser";
 
 function jsonRpc(id, result) {
@@ -47,6 +47,33 @@ const TOOLS = [
       type: "object",
       properties: { tabId: { type: "integer" } },
       required: ["tabId"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "browser.page.click",
+    description: "Click one visible ordinary button on a permitted page. Sending, buying, deleting, submitting, transferring and account-changing actions are blocked. Links and submit controls are not clicked.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "integer" },
+        selector: { type: "string", description: "CSS selector matching a visible button or role=button element" }
+      },
+      required: ["tabId", "selector"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "browser.page.type",
+    description: "Enter text into a visible ordinary text/search/url field on a permitted page. Password, email, phone, payment and verification fields are blocked. Text is never submitted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "integer" },
+        selector: { type: "string", description: "CSS selector matching one visible text/search/url input or textarea" },
+        text: { type: "string", description: "Text to enter; maximum 2000 characters" }
+      },
+      required: ["tabId", "selector", "text"],
       additionalProperties: false
     }
   }
@@ -148,6 +175,12 @@ export default {
         } else if (name === "browser.page.read") {
           if (!Number.isInteger(args.tabId)) throw new Error("tabId must be an integer.");
           result = await callBrowser(env, "page.read", { tabId: args.tabId });
+        } else if (name === "browser.page.click") {
+          if (!Number.isInteger(args.tabId) || typeof args.selector !== "string" || !args.selector.trim() || args.selector.length > 300) throw new Error("Provide tabId and a CSS selector of up to 300 characters.");
+          result = await callBrowser(env, "page.click", { tabId: args.tabId, selector: args.selector });
+        } else if (name === "browser.page.type") {
+          if (!Number.isInteger(args.tabId) || typeof args.selector !== "string" || !args.selector.trim() || args.selector.length > 300 || typeof args.text !== "string" || args.text.length > 2000) throw new Error("Provide tabId, a CSS selector up to 300 characters, and text up to 2000 characters.");
+          result = await callBrowser(env, "page.type", { tabId: args.tabId, selector: args.selector, text: args.text });
         } else {
           return rpcError(id, -32602, "Unknown tool.");
         }
