@@ -37,7 +37,7 @@ async function handleCommand(packet) {
       const tabId = Number(params.tabId);
       if (!Number.isInteger(tabId)) throw new Error("Некорректный ID вкладки.");
       const tab = await chrome.tabs.get(tabId);
-      if (!tab.url || !/^https?:\\/\\//i.test(tab.url)) throw new Error("Эту страницу нельзя читать.");
+      if (!tab.url || !/^https?:\/\//i.test(tab.url)) throw new Error("Эту страницу нельзя читать.");
       const origin = new URL(tab.url).origin;
       const granted = await chrome.permissions.contains({ permissions: ["scripting"], origins: [origin + "/*"] });
       if (!granted) throw new Error("Нет разрешения на чтение этого сайта. Открой панель расширения и выдай доступ к текущему сайту.");
@@ -46,7 +46,7 @@ async function handleCommand(packet) {
         func: () => {
           const blocked = document.querySelector('input[type="password"], input[type="email"], input[autocomplete*="cc-"], input[autocomplete="email"], input[autocomplete="username"], input[autocomplete="one-time-code"], input[autocomplete="current-password"], input[autocomplete="new-password"]');
           if (blocked) return { blocked: true, text: "Чтение остановлено: на странице есть поля пароля, оплаты или кода подтверждения." };
-          return { blocked: false, title: document.title, url: location.origin + location.pathname, text: (document.body?.innerText || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[скрытый email]").slice(0, 20000) };
+          return { blocked: false, title: document.title, url: location.origin + location.pathname, text: (document.body?.innerText || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[скрытый email]").slice(0, 20000) };
         }
       });
       const data = injected?.[0]?.result;
@@ -57,7 +57,7 @@ async function handleCommand(packet) {
       const tabId = Number(params.tabId);
       if (!Number.isInteger(tabId)) throw new Error("Некорректный ID вкладки.");
       const tab = await chrome.tabs.get(tabId);
-      if (!tab.url || !/^https?:\\/\\//i.test(tab.url)) throw new Error("Эту страницу нельзя изменять.");
+      if (!tab.url || !/^https?:\/\//i.test(tab.url)) throw new Error("Эту страницу нельзя изменять.");
       const origin = new URL(tab.url).origin;
       const granted = await chrome.permissions.contains({ permissions: ["scripting"], origins: [origin + "/*"] });
       if (!granted) throw new Error("Сначала выдай расширению разрешение для этого сайта через его панель.");
@@ -215,7 +215,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "KOTI_GRANT_CURRENT_SITE") {
     (async () => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.url || !/^https?:\\/\\//i.test(tab.url)) {
+      if (!tab?.url || !/^https?:\/\//i.test(tab.url)) {
         sendResponse({ ok: false, error: "Открой обычный сайт HTTP или HTTPS." });
         return;
       }
