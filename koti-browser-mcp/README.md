@@ -8,7 +8,7 @@ Private Chrome-to-Cloudflare browser bridge, stored separately from the Bloxels 
 - MCP endpoint: `https://koti-browser-mcp.olgakolina71.workers.dev/mcp`
 - Health: `https://koti-browser-mcp.olgakolina71.workers.dev/health`
 
-The Worker script and Durable Object namespace have been deployed. The workers.dev subdomain is enabled. Before it accepts connections, add the `MCP_TOKEN` secret in Cloudflare.
+The Worker script and Durable Object namespace are deployed. The workers.dev subdomain is enabled, and the `MCP_TOKEN` secret is bound to the Worker. The extension and MCP client must use the same token. If you do not know the existing value, replace the Secret in Cloudflare with a new value you choose and enter that same value in the extension and MCP client.
 
 ## Architecture
 
