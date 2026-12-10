@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koti Browser MCP — Панель</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0e1015;color:#eef0f5;font:14px system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}.side{padding:24px 16px;background:#151922;border-right:1px solid #292f3a}
+.brand{font-size:20px;font-weight:750;margin:0 0 24px}.nav{display:grid;gap:6px}.nav button{padding:11px 12px;text-align:left;background:transparent;color:#bbc2cf;border:0;border-radius:9px;cursor:pointer}.nav button.active,.nav button:hover{background:#252c39;color:white}
+main{padding:30px;max-width:1000px;width:100%}h1{font-size:25px;margin:0 0 8px}.sub{color:#9da6b6;margin:0 0 22px}.section{display:none}.section.active{display:block}
+.card{background:#171c25;border:1px solid #2b3340;border-radius:13px;padding:18px;margin:14px 0}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.status{padding:7px 11px;border-radius:20px;background:#292f3b;color:#dce1eb}.green{color:#8ce0ad}.red{color:#ff9e9e}
+button.action{padding:10px 14px;border:0;border-radius:8px;background:#727df0;color:white;font-weight:650;cursor:pointer}button.secondary{background:#293140}
+input{width:100%;padding:11px;background:#10141b;border:1px solid #374151;border-radius:8px;color:white}
+label{display:block;color:#bdc5d2;margin:14px 0 6px}.muted{color:#929cac;line-height:1.5}
+.item{padding:12px 0;border-bottom:1px solid #2a303b;overflow-wrap:anywhere}.item:last-child{border:0}.item strong{display:block;margin-bottom:4px}.tiny{font-size:12px;color:#929cac}
+@media(max-width:650px){.layout{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid #292f3a;padding:14px}.brand{margin:0 0 12px}.nav{grid-template-columns:repeat(3,1fr)}.nav button{text-align:center;padding:9px 5px}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side"><div class="brand">Koti Browser MCP</div><nav class="nav">
+<button class="active" data-page="dashboard">Обзор</button><button data-page="tabs">Вкладки</button><button data-page="permissions">Разрешения</button><button data-page="activity">Журнал</button><button data-page="settings">Настройки</button>
+</nav></aside>
+<main>
+<section class="section active" id="dashboard"><h1>Обзор</h1><p class="sub">Состояние локального расширения и Cloudflare-моста.</p>
+<div class="card row"><div><strong>Соединение с Worker</strong><div class="muted" id="connectionText">Проверка…</div></div><span class="status" id="connectionBadge">…</span></div>
+<div class="card row"><div><strong>Открытые вкладки</strong><div class="muted" id="tabCount">—</div></div><button class="action secondary" data-go="tabs">Открыть менеджер</button></div>
+<div class="card"><strong>Безопасность</strong><p class="muted">Чтение сайтов разрешается отдельно. Клики, ввод текста, отправка форм, пароли и платёжные данные недоступны.</p><button class="action" id="grantDash">Разрешить текущий сайт</button></div>
+</section>
+<section class="section" id="tabs"><h1>Менеджер вкладок</h1><p class="sub">Показывает открытые вкладки Chrome. Здесь можно обновить список.</p><div class="card"><div class="row"><strong>Открытые вкладки</strong><button class="action" id="refreshTabs">Обновить</button></div><div id="tabsList" class="muted">Загрузка…</div></div></section>
+<section class="section" id="permissions"><h1>Разрешения</h1><p class="sub">Доступы, которые ты выдал расширению.</p><div class="card"><div class="row"><strong>Текущие разрешения</strong><button class="action" id="refreshPerms">Обновить</button></div><div id="permissionsList" class="muted">Загрузка…</div></div><div class="card"><strong>Добавить сайт</strong><p class="muted">Открой нужный сайт в Chrome и нажми кнопку. Разрешение будет только для текущего сайта.</p><button class="action" id="grantPerm">Разрешить текущий сайт</button></div></section>
+<section class="section" id="activity"><h1>Журнал активности</h1><p class="sub">Последние события расширения хранятся локально в Chrome.</p><div class="card"><div class="row"><strong>События</strong><button class="action" id="refreshLog">Обновить</button></div><div id="logList" class="muted">Загрузка…</div></div></section>
+<section class="section" id="settings"><h1>Настройки</h1><p class="sub">Адрес Worker и приватный ключ подключения.</p><div class="card"><label for="workerUrl">Cloudflare Worker URL</label><input id="workerUrl" placeholder="https://имя.workers.dev"><label for="token">MCP_TOKEN</label><input id="token" type="password" autocomplete="off" placeholder="Секретный ключ"><p class="muted">Ключ хранится в локальном хранилище расширения. Не публикуй его и не добавляй в GitHub.</p><button class="action" id="saveSettings">Сохранить и подключиться</button><div id="saveResult" class="muted"></div></div></section>
+</main></div>
+<script src="options.js"></script>
+</body></html>
