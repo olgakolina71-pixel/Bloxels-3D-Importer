@@ -40,9 +40,9 @@ async function handleCommand(packet) {
       const injected = await chrome.scripting.executeScript({
         target: { tabId },
         func: () => {
-          const blocked = document.querySelector('input[type="password"], input[autocomplete*="cc-"], input[autocomplete="one-time-code"], input[autocomplete="current-password"], input[autocomplete="new-password"]');
+          const blocked = document.querySelector('input[type="password"], input[type="email"], input[autocomplete*="cc-"], input[autocomplete="email"], input[autocomplete="username"], input[autocomplete="one-time-code"], input[autocomplete="current-password"], input[autocomplete="new-password"]');
           if (blocked) return { blocked: true, text: "Чтение остановлено: на странице есть поля пароля, оплаты или кода подтверждения." };
-          return { blocked: false, title: document.title, url: location.href, text: (document.body?.innerText || "").slice(0, 20000) };
+          return { blocked: false, title: document.title, url: location.href, text: (document.body?.innerText || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[скрытый email]").slice(0, 20000) };
         }
       });
       const data = injected?.[0]?.result;
@@ -144,6 +144,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       connect();
       sendResponse({ ok: true });
     });
+    return true;
+  }
+  if (message?.type === "KOTI_LOG_PERMISSION") {
+    logActivity("Разрешение выдано", message.origin || "сайт").then(() => sendResponse({ok:true}));
     return true;
   }
   if (message?.type === "KOTI_GRANT_CURRENT_SITE") {
