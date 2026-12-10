@@ -230,6 +230,10 @@ export class BrowserBridge extends DurableObject {
     } catch {
       return;
     }
+    if (packet?.type === "ping") {
+      try { _socket.send(JSON.stringify({ type: "pong" })); } catch {}
+      return;
+    }
     const pending = this.pending.get(packet?.id);
     if (!pending) return;
     this.pending.delete(packet.id);
