@@ -57,10 +57,17 @@ async function loadSettings() {
   $("workerUrl").value = data.serverUrl || "";
   $("token").value = data.accessToken || "";
 }
-async function grant() {
-  const result = await send({ type: "KOTI_GRANT_CURRENT_SITE" });
-  alert(result?.ok ? "Доступ выдан: " + result.origin : (result?.error || "Разрешение не выдано."));
-  loadPermissions();
+function grant() {
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    const tab = tabs[0];
+    if (!tab?.url || !/^https?:\\/\\//i.test(tab.url)) { alert("Открой обычный сайт HTTP или HTTPS."); return; }
+    const origin = new URL(tab.url).origin;
+    chrome.permissions.request({ permissions: ["scripting"], origins: [origin + "/*"] }, granted => {
+      alert(granted ? "Доступ выдан: " + origin : "Разрешение не выдано.");
+      if (granted) chrome.runtime.sendMessage({ type: "KOTI_LOG_PERMISSION", origin });
+      loadPermissions();
+    });
+  });
 }
 $("grantDash").addEventListener("click", grant);
 $("grantPerm").addEventListener("click", grant);
