@@ -1,34 +1,51 @@
 # Koti Browser MCP
 
-Private browser-control bridge for a Chrome extension and a Cloudflare Worker.
+Private Chrome-to-Cloudflare browser bridge, stored separately from the Bloxels importer.
 
-This project is kept in its own folder so the existing Bloxels importer remains untouched.
+## Architecture
 
-## Planned architecture
+`MCP client -> Cloudflare Worker (/mcp) -> BrowserBridge Durable Object -> Chrome extension`
 
-`MCP client -> Cloudflare Worker (/mcp) -> Durable Object WebSocket bridge -> Chrome extension`
+## Implemented in this version
 
-## Planned endpoints
+- Authenticated, stateless MCP Streamable HTTP JSON-RPC endpoint at `/mcp`.
+- Durable Object WebSocket bridge at `/extension/connect`.
+- Health endpoint at `/health`.
+- Chrome extension setup popup with Worker URL and access-token fields.
+- Browser tools: list tabs, open an HTTP(S) tab, read page text after per-site permission.
+- Page reading blocks pages containing password, payment-card, or one-time-code fields.
 
-- `GET /health` — service health
-- `POST /mcp` — MCP Streamable HTTP endpoint
-- `/extension/connect` — outbound extension connection
+## Not implemented
 
-## Security requirements
+- Clicks, typing, form submission, purchases, sending messages, and account changes.
+- Screenshot capture.
+- Automatic pairing-code enrollment.
+- A full activity-log dashboard.
 
-- Private pairing; never commit tokens or secrets.
-- Read-only access is the default.
-- Clicks and text entry stay disabled until explicitly enabled by the user.
-- Request site-specific host permissions only after a user action.
-- Never read cookies, passwords, payment data, or one-time codes.
-- Block password, email, payment, and verification-code fields.
-- No automated form submission, purchases, message sending, or account changes.
-- Screenshots are limited to the currently visible tab.
+These are intentionally not exposed in this version. Browser actions beyond listing/opening tabs and explicitly permitted page reading are not available.
 
-## Current status
+## Security
 
-Initial project scaffold only. The Worker/extension bridge and the management dashboard still need implementation and end-to-end testing before this can be deployed or used.
+- Set a long random `MCP_TOKEN` as a Cloudflare Worker secret. Never commit it to GitHub.
+- The same token authenticates MCP requests and the extension WebSocket handshake.
+- The extension stores the token in Chrome local extension storage.
+- Grant page-reading permission only for sites you choose, using the extension popup.
+- The extension does not read cookies or browser passwords.
 
-## Deployment target
+## Cloudflare setup
 
-Cloudflare Workers on the free tier with a `workers.dev` address. See `wrangler.toml` and `package.json` for the initial setup.
+From this directory:
+
+1. Install Node.js 22 or later.
+2. Run `npm install`.
+3. Set the secret: `npx wrangler secret put MCP_TOKEN`. Use a long random token (at least 32 random bytes, encoded as hex).
+4. Deploy: `npm run deploy`.
+5. Open `https://YOUR-WORKER.workers.dev/health` and confirm that setup is ready.
+6. In Chrome, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the `extension` folder.
+7. Open the extension popup and enter the Worker URL and the same token.
+
+The MCP endpoint is `https://YOUR-WORKER.workers.dev/mcp`. Configure your MCP client to send `Authorization: Bearer YOUR_MCP_TOKEN`.
+
+## Important
+
+This is an initial implementation. Test it with non-sensitive pages first. The code has not yet been deployed to your Cloudflare account or end-to-end tested in your browser.
