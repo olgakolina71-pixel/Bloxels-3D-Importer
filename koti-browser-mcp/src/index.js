@@ -1,88 +1,253 @@
-/**
- * Koti Browser MCP — initial scaffold.
- *
- * This endpoint intentionally exposes no browser-control tools yet.
- * The authenticated Durable Object bridge and extension pairing flow
- * must be implemented and tested before enabling browser actions.
- */
+import { DurableObject } from "cloudflare:workers";
+
+const PROTOCOL = "2025-03-26";
+const SERVER_INFO = { name: "koti-browser-mcp", version: "0.2.0" };
+const BRIDGE_NAME = "private-browser";
+
+function jsonRpc(id, result) {
+  return Response.json({ jsonrpc: "2.0", id: id ?? null, result });
+}
+
+function rpcError(id, code, message) {
+  return Response.json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+}
+
+function bearer(request) {
+  const value = request.headers.get("Authorization") || "";
+  return value.startsWith("Bearer ") ? value.slice(7) : "";
+}
+
+function safeEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+
+const TOOLS = [
+  {
+    name: "browser.tabs.list",
+    description: "List open browser tabs. Returns tab IDs, titles and URLs only.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false }
+  },
+  {
+    name: "browser.tabs.open",
+    description: "Open a new HTTP or HTTPS page in Chrome.",
+    inputSchema: {
+      type: "object",
+      properties: { url: { type: "string", description: "HTTP or HTTPS URL" } },
+      required: ["url"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "browser.page.read",
+    description: "Read visible page text from a tab after the user grants this site's permission in the extension. Login, password, payment and verification-code pages are blocked.",
+    inputSchema: {
+      type: "object",
+      properties: { tabId: { type: "integer" } },
+      required: ["tabId"],
+      additionalProperties: false
+    }
+  }
+];
+
+async function callBrowser(env, method, params = {}) {
+  const id = env.BROWSER_BRIDGE.idFromName(BRIDGE_NAME);
+  const stub = env.BROWSER_BRIDGE.get(id);
+  const response = await stub.fetch("https://bridge.internal/command", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ method, params })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || "Browser extension is not connected.");
+  if (payload.error) throw new Error(payload.error);
+  return payload.result;
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const configuredToken = env.MCP_TOKEN;
 
     if (url.pathname === "/health" && request.method === "GET") {
+      let connected = false;
+      try {
+        const stub = env.BROWSER_BRIDGE.get(env.BROWSER_BRIDGE.idFromName(BRIDGE_NAME));
+        const r = await stub.fetch("https://bridge.internal/status");
+        connected = r.ok && (await r.json()).connected === true;
+      } catch {}
       return Response.json({
         ok: true,
-        service: "Koti Browser MCP",
-        status: "scaffold",
-        browserConnected: false
+        service: SERVER_INFO.name,
+        status: configuredToken ? "ready" : "needs-secret",
+        browserConnected: connected
       });
     }
 
-    if (url.pathname === "/mcp" && request.method === "POST") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    if (url.pathname === "/extension/connect" && request.method === "GET") {
+      if (!configuredToken) return new Response("MCP_TOKEN secret is not configured", { status: 503 });
+      const offered = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map(x => x.trim());
+      const token = offered[1] || "";
+      if (!safeEqual(token, configuredToken)) return new Response("Unauthorized", { status: 401 });
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", { status: 426 });
       }
+      const headers = new Headers(request.headers);
+      headers.set("Sec-WebSocket-Protocol", "koti-browser-mcp");
+      const forwarded = new Request("https://bridge.internal/socket", { method: "GET", headers });
+      const stub = env.BROWSER_BRIDGE.get(env.BROWSER_BRIDGE.idFromName(BRIDGE_NAME));
+      return stub.fetch(forwarded);
+    }
 
-      if (body?.method === "initialize") {
-        return Response.json({
-          jsonrpc: "2.0",
-          id: body.id ?? null,
-          result: {
-            protocolVersion: "2025-03-26",
-            capabilities: { tools: {} },
-            serverInfo: {
-              name: "koti-browser-mcp",
-              version: "0.1.0"
-            }
-          }
-        });
-      }
+    if (url.pathname !== "/mcp") return new Response("Not found", { status: 404 });
+    if (request.method !== "POST") return new Response("Use POST for Streamable HTTP MCP requests", { status: 405 });
 
-      if (body?.method === "notifications/initialized") {
-        return new Response(null, { status: 202 });
-      }
+    if (!configuredToken) return rpcError(null, -32000, "Server setup incomplete: configure the MCP_TOKEN Worker secret.");
+    if (!safeEqual(bearer(request), configuredToken)) return rpcError(null, -32001, "Unauthorized");
 
-      if (body?.method === "tools/list") {
-        return Response.json({
-          jsonrpc: "2.0",
-          id: body.id ?? null,
-          result: { tools: [] }
-        });
-      }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return rpcError(null, -32700, "Invalid JSON");
+    }
 
-      if (body?.method === "tools/call") {
-        return Response.json({
-          jsonrpc: "2.0",
-          id: body.id ?? null,
-          error: {
-            code: -32002,
-            message: "Browser tools are not enabled yet. Complete bridge pairing and security checks first."
-          }
-        });
-      }
+    const id = body?.id;
+    const method = body?.method;
+    if (body?.jsonrpc !== "2.0" || typeof method !== "string") {
+      return rpcError(id, -32600, "Invalid JSON-RPC request");
+    }
 
-      return Response.json({
-        jsonrpc: "2.0",
-        id: body?.id ?? null,
-        error: { code: -32601, message: "Method not found" }
+    if (method === "initialize") {
+      return jsonRpc(id, {
+        protocolVersion: PROTOCOL,
+        capabilities: { tools: {} },
+        serverInfo: SERVER_INFO
       });
+    }
+    if (method === "notifications/initialized" || method === "notifications/cancelled") {
+      return new Response(null, { status: 202 });
+    }
+    if (method === "ping") return jsonRpc(id, {});
+    if (method === "tools/list") return jsonRpc(id, { tools: TOOLS });
+
+    if (method === "tools/call") {
+      const name = body.params?.name;
+      const args = body.params?.arguments || {};
+      try {
+        let result;
+        if (name === "browser.tabs.list") {
+          result = await callBrowser(env, "tabs.list");
+        } else if (name === "browser.tabs.open") {
+          if (typeof args.url !== "string") throw new Error("A URL is required.");
+          const parsed = new URL(args.url);
+          if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Only HTTP and HTTPS URLs are allowed.");
+          result = await callBrowser(env, "tabs.open", { url: parsed.href });
+        } else if (name === "browser.page.read") {
+          if (!Number.isInteger(args.tabId)) throw new Error("tabId must be an integer.");
+          result = await callBrowser(env, "page.read", { tabId: args.tabId });
+        } else {
+          return rpcError(id, -32602, "Unknown tool.");
+        }
+        return jsonRpc(id, {
+          content: [{ type: "text", text: typeof result === "string" ? result : JSON.stringify(result, null, 2) }],
+          isError: false
+        });
+      } catch (error) {
+        return jsonRpc(id, {
+          content: [{ type: "text", text: error instanceof Error ? error.message : "Browser request failed." }],
+          isError: true
+        });
+      }
+    }
+
+    return rpcError(id, -32601, "Method not found");
+  }
+};
+
+export class BrowserBridge extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.pending = new Map();
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/status") {
+      return Response.json({ connected: this.ctx.getWebSockets().length > 0 });
+    }
+
+    if (url.pathname === "/socket") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", { status: 426 });
+      }
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server, ["browser-extension"]);
+      return new Response(null, {
+        status: 101,
+        webSocket: client,
+        headers: { "Sec-WebSocket-Protocol": "koti-browser-mcp" }
+      });
+    }
+
+    if (url.pathname === "/command" && request.method === "POST") {
+      const sockets = this.ctx.getWebSockets();
+      if (!sockets.length) return Response.json({ error: "Chrome extension is offline." }, { status: 503 });
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body.method !== "string") {
+        return Response.json({ error: "Invalid browser command." }, { status: 400 });
+      }
+      const requestId = crypto.randomUUID();
+      const socket = sockets[0];
+      try {
+        const result = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            this.pending.delete(requestId);
+            reject(new Error("Browser did not respond in time."));
+          }, 12000);
+          this.pending.set(requestId, {
+            resolve: value => { clearTimeout(timer); resolve(value); },
+            reject: error => { clearTimeout(timer); reject(error); }
+          });
+          socket.send(JSON.stringify({ id: requestId, method: body.method, params: body.params || {} }));
+        });
+        return Response.json({ result });
+      } catch (error) {
+        return Response.json({ error: error instanceof Error ? error.message : "Browser bridge failed." }, { status: 502 });
+      }
     }
 
     return new Response("Not found", { status: 404 });
   }
-};
 
-export class BrowserBridge {
-  constructor(state, env) {
-    this.state = state;
-    this.env = env;
+  async webSocketMessage(_socket, message) {
+    let packet;
+    try {
+      packet = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+    } catch {
+      return;
+    }
+    const pending = this.pending.get(packet?.id);
+    if (!pending) return;
+    this.pending.delete(packet.id);
+    if (packet.error) pending.reject(new Error(String(packet.error)));
+    else pending.resolve(packet.result);
   }
 
-  async fetch() {
-    return new Response("Browser bridge is not configured yet.", { status: 503 });
+  async webSocketClose() {
+    for (const [id, pending] of this.pending) {
+      pending.reject(new Error("Chrome extension disconnected."));
+      this.pending.delete(id);
+    }
+  }
+
+  async webSocketError() {
+    for (const [id, pending] of this.pending) {
+      pending.reject(new Error("Chrome extension connection error."));
+      this.pending.delete(id);
+    }
   }
 }
