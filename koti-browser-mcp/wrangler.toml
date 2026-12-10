@@ -1,0 +1,15 @@
+name = "koti-browser-mcp"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "BROWSER_BRIDGE"
+class_name = "BrowserBridge"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BrowserBridge"]
