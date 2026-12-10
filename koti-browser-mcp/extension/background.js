@@ -3,6 +3,10 @@ let socket = null;
 let reconnectTimer = null;
 let keepAliveTimer = null;
 
+function safeDisplayUrl(value) {
+  try { const url = new URL(value); return url.origin + url.pathname; } catch { return ""; }
+}
+
 async function logActivity(action, detail = "") {
   const data = await chrome.storage.local.get(["activityLog"]);
   const entries = Array.isArray(data.activityLog) ? data.activityLog : [];
@@ -21,7 +25,7 @@ async function handleCommand(packet) {
     let result;
     if (method === "tabs.list") {
       const tabs = await chrome.tabs.query({});
-      result = tabs.map(tab => ({ id: tab.id, title: tab.title || "", url: tab.url || "", active: Boolean(tab.active) }));
+      result = tabs.map(tab => ({ id: tab.id, title: tab.title || "", url: safeDisplayUrl(tab.url || ""), active: Boolean(tab.active) }));
       await logActivity("Список вкладок", `Открыто вкладок: ${result.length}`);
     } else if (method === "tabs.open") {
       const parsed = new URL(params.url);
@@ -42,7 +46,7 @@ async function handleCommand(packet) {
         func: () => {
           const blocked = document.querySelector('input[type="password"], input[type="email"], input[autocomplete*="cc-"], input[autocomplete="email"], input[autocomplete="username"], input[autocomplete="one-time-code"], input[autocomplete="current-password"], input[autocomplete="new-password"]');
           if (blocked) return { blocked: true, text: "Чтение остановлено: на странице есть поля пароля, оплаты или кода подтверждения." };
-          return { blocked: false, title: document.title, url: location.href, text: (document.body?.innerText || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[скрытый email]").slice(0, 20000) };
+          return { blocked: false, title: document.title, url: location.origin + location.pathname, text: (document.body?.innerText || "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[скрытый email]").slice(0, 20000) };
         }
       });
       const data = injected?.[0]?.result;
@@ -128,7 +132,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return;
   }
   if (message?.type === "KOTI_GET_TABS") {
-    chrome.tabs.query({}).then(tabs => sendResponse({ tabs: tabs.map(t => ({ id: t.id, title: t.title || "", url: t.url || "", active: Boolean(t.active) })) }));
+    chrome.tabs.query({}).then(tabs => sendResponse({ tabs: tabs.map(t => ({ id: t.id, title: t.title || "", url: safeDisplayUrl(t.url || ""), active: Boolean(t.active) })) }));
     return true;
   }
   if (message?.type === "KOTI_GET_PERMISSIONS") {
