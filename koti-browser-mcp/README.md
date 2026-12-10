@@ -20,7 +20,7 @@ Private Chrome-to-Cloudflare browser bridge, stored separately from the Bloxels 
 - Clicks, typing, form submission, purchases, sending messages, and account changes.
 - Screenshot capture.
 - Automatic pairing-code enrollment.
-- A full activity-log dashboard.
+- Full dashboard with overview, tab manager, permissions, activity log, and settings.
 
 These are intentionally not exposed in this version. Browser actions beyond listing/opening tabs and explicitly permitted page reading are not available.
 
