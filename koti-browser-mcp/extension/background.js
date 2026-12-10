@@ -53,6 +53,64 @@ async function handleCommand(packet) {
       if (!data || data.blocked) throw new Error(data?.text || "Не удалось прочитать страницу.");
       result = data;
       await logActivity("Прочитан текст страницы", new URL(tab.url).hostname);
+    } else if (method === "page.click" || method === "page.type") {
+      const tabId = Number(params.tabId);
+      if (!Number.isInteger(tabId)) throw new Error("Некорректный ID вкладки.");
+      const tab = await chrome.tabs.get(tabId);
+      if (!tab.url || !/^https?:\\/\\//i.test(tab.url)) throw new Error("Эту страницу нельзя изменять.");
+      const origin = new URL(tab.url).origin;
+      const granted = await chrome.permissions.contains({ permissions: ["scripting"], origins: [origin + "/*"] });
+      if (!granted) throw new Error("Сначала выдай расширению разрешение для этого сайта через его панель.");
+      if (typeof params.selector !== "string" || !params.selector.trim() || params.selector.length > 300) throw new Error("Нужен CSS-селектор длиной до 300 символов.");
+      if (method === "page.click") {
+        const injected = await chrome.scripting.executeScript({
+          target: { tabId },
+          args: [params.selector],
+          func: (selector) => {
+            let el;
+            try { el = document.querySelector(selector); } catch { return { ok: false, reason: "Некорректный CSS-селектор." }; }
+            if (!el) return { ok: false, reason: "Элемент не найден." };
+            const style = getComputedStyle(el);
+            if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || el.offsetHeight === 0 || style.visibility === "hidden" || style.display === "none") return { ok: false, reason: "Элемент не виден." };
+            const tag = el.tagName.toLowerCase();
+            const role = el.getAttribute("role");
+            if (!(tag === "button" || role === "button" || (tag === "input" && ["button","reset"].includes(el.type)))) return { ok: false, reason: "Разрешены только обычные кнопки; ссылки и отправка форм не поддерживаются." };
+            if (tag === "input" && el.type === "submit") return { ok: false, reason: "Кнопки отправки форм заблокированы." };
+            const label = [el.innerText, el.getAttribute("aria-label"), el.getAttribute("title"), el.value].filter(Boolean).join(" ").toLowerCase();
+            if (/(send|submit|buy|purchase|pay|checkout|delete|remove|transfer|withdraw|logout|log out|отправ|купить|оплат|заказ|удал|перевод|выход|подтверд|сохранить измен|изменить аккаунт)/i.test(label)) return { ok: false, reason: "Кнопка похожа на действие с отправкой, оплатой, удалением или аккаунтом и заблокирована." };
+            el.click();
+            return { ok: true, label: (label || tag).slice(0, 100) };
+          }
+        });
+        result = injected?.[0]?.result;
+        if (!result?.ok) throw new Error(result?.reason || "Не удалось выполнить клик.");
+        await logActivity("Нажата кнопка", new URL(tab.url).hostname);
+      } else {
+        if (typeof params.text !== "string" || params.text.length > 2000) throw new Error("Текст должен быть не длиннее 2000 символов.");
+        const injected = await chrome.scripting.executeScript({
+          target: { tabId },
+          args: [params.selector, params.text],
+          func: (selector, value) => {
+            let el;
+            try { el = document.querySelector(selector); } catch { return { ok: false, reason: "Некорректный CSS-селектор." }; }
+            if (!el) return { ok: false, reason: "Поле не найдено." };
+            const style = getComputedStyle(el);
+            if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || el.disabled || el.readOnly || el.offsetWidth === 0 || el.offsetHeight === 0 || style.visibility === "hidden" || style.display === "none") return { ok: false, reason: "Разрешены только видимые и доступные текстовые поля." };
+            if (el instanceof HTMLInputElement && !["text","search","url"].includes(el.type)) return { ok: false, reason: "Этот тип поля заблокирован." };
+            const labels = [el.name, el.id, el.getAttribute("aria-label"), el.getAttribute("placeholder"), el.getAttribute("autocomplete"), el.labels ? Array.from(el.labels).map(x=>x.innerText).join(" ") : ""].filter(Boolean).join(" ").toLowerCase();
+            if (/(password|email|e-mail|phone|tel|card|payment|cvv|cvc|otp|code|verification|парол|почт|телефон|карт|оплат|код подтверж)/i.test(labels)) return { ok: false, reason: "Поля с паролями, контактами, оплатой и кодами подтверждения заблокированы." };
+            const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set;
+            if (setter) setter.call(el, value); else el.value = value;
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+            el.focus();
+            return { ok: true, characters: value.length };
+          }
+        });
+        result = injected?.[0]?.result;
+        if (!result?.ok) throw new Error(result?.reason || "Не удалось ввести текст.");
+        await logActivity("Введён текст в поле", new URL(tab.url).hostname);
+      }
     } else {
       throw new Error("Неизвестная команда браузера.");
     }
