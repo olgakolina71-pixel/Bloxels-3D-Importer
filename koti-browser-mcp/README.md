@@ -2,50 +2,60 @@
 
 Private Chrome-to-Cloudflare browser bridge, stored separately from the Bloxels importer.
 
+## Live Worker
+
+- Worker: `https://koti-browser-mcp.olgakolina71.workers.dev`
+- MCP endpoint: `https://koti-browser-mcp.olgakolina71.workers.dev/mcp`
+- Health: `https://koti-browser-mcp.olgakolina71.workers.dev/health`
+
+The Worker script and Durable Object namespace have been deployed. The workers.dev subdomain is enabled. Before it accepts connections, add the `MCP_TOKEN` secret in Cloudflare.
+
 ## Architecture
 
 `MCP client -> Cloudflare Worker (/mcp) -> BrowserBridge Durable Object -> Chrome extension`
 
-## Implemented in this version
+## Implemented
 
 - Authenticated, stateless MCP Streamable HTTP JSON-RPC endpoint at `/mcp`.
 - Durable Object WebSocket bridge at `/extension/connect`.
 - Health endpoint at `/health`.
-- Chrome extension setup popup with Worker URL and access-token fields.
+- Chrome extension setup popup.
+- Full extension dashboard: overview, tab manager, permissions, activity log, settings.
 - Browser tools: list tabs, open an HTTP(S) tab, read page text after per-site permission.
-- Page reading blocks pages containing password, payment-card, or one-time-code fields.
+- Tab URLs are shown without query strings or fragments.
+- Page reading blocks pages with password, email, payment-card, or verification-code fields and redacts visible email addresses.
 
-## Not implemented
+## Not available
 
 - Clicks, typing, form submission, purchases, sending messages, and account changes.
 - Screenshot capture.
-- Automatic pairing-code enrollment.
-- Full dashboard with overview, tab manager, permissions, activity log, and settings.
+- Reading cookies, passwords, payment data, or verification codes.
 
-These are intentionally not exposed in this version. Browser actions beyond listing/opening tabs and explicitly permitted page reading are not available.
+## Add the private token
 
-## Security
+In Cloudflare Dashboard, open **Workers & Pages → koti-browser-mcp → Settings → Variables and Secrets**.
 
-- Set a long random `MCP_TOKEN` as a Cloudflare Worker secret. Never commit it to GitHub.
-- The same token authenticates MCP requests and the extension WebSocket handshake.
-- The extension stores the token in Chrome local extension storage.
-- Grant page-reading permission only for sites you choose, using the extension popup.
-- The extension does not read cookies or browser passwords.
+Create a variable with:
+- Name: `MCP_TOKEN`
+- Type: **Secret**
+- Value: a long random 64-character hexadecimal token.
 
-## Cloudflare setup
+Save it as a Secret, not a plain-text variable. Do not put the value in GitHub.
 
-From this directory:
+Then open the Chrome extension dashboard and enter:
+- Worker URL: `https://koti-browser-mcp.olgakolina71.workers.dev`
+- Access token: the same `MCP_TOKEN` value.
 
-1. Install Node.js 22 or later.
-2. Run `npm install`.
-3. Set the secret: `npx wrangler secret put MCP_TOKEN`. Use a long random token (at least 32 random bytes, encoded as hex).
-4. Deploy: `npm run deploy`.
-5. Open `https://YOUR-WORKER.workers.dev/health` and confirm that setup is ready.
-6. In Chrome, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the `extension` folder.
-7. Open the extension popup and enter the Worker URL and the same token.
+For your MCP client, use:
+- URL: `https://koti-browser-mcp.olgakolina71.workers.dev/mcp`
+- Header: `Authorization: Bearer YOUR_MCP_TOKEN`
 
-The MCP endpoint is `https://YOUR-WORKER.workers.dev/mcp`. Configure your MCP client to send `Authorization: Bearer YOUR_MCP_TOKEN`.
+## Install the extension
 
-## Important
+1. Open `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Choose **Load unpacked**.
+4. Select this repository's `koti-browser-mcp/extension` folder.
+5. Open the extension settings and enter the Worker URL and secret.
 
-This is an initial implementation. Test it with non-sensitive pages first. The code has not yet been deployed to your Cloudflare account or end-to-end tested in your browser.
+Grant site-reading access only to websites you choose. Test with non-sensitive pages first.
