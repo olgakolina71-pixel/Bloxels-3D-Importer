@@ -1,18 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Koti Browser MCP",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Private, user-controlled browser bridge for Koti Browser MCP.",
   "action": {
     "default_title": "Koti Browser MCP",
     "default_popup": "popup.html"
   },
-  "permissions": [
-    "storage",
-    "tabs",
-    "activeTab"
-  ],
-  "host_permissions": [],
+  "options_page": "options.html",
+  "permissions": ["storage", "tabs", "activeTab"],
+  "optional_permissions": ["scripting"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
